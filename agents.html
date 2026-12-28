@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Operations Platform | MacAdam Stafford</title>
+<meta name="description" content="How I run a 24/7 multi-agent system on Claude and local models, what broke, how I tested it, and where I keep control.">
+<link rel="canonical" href="https://macstafford123.github.io/agents.html">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://macstafford123.github.io/agents.html">
+<meta property="og:title" content="A team of AI agents that runs all day and knows when to ask me">
+<meta property="og:description" content="What I built, what broke, how I tested it, and where I keep control.">
+<meta property="og:image" content="https://macstafford123.github.io/images/og-agents.png">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter','Segoe UI',Arial,sans-serif;color:#222;line-height:1.7;background:#fff;-webkit-font-smoothing:antialiased}
+nav{background:#111;padding:16px 24px}nav a{color:#ccc;text-decoration:none;font-size:14px}nav a:hover{color:#fff}
+header{background:#111;color:#fff;padding:56px 24px 60px}
+.w{max-width:760px;margin:0 auto}
+h1{font-size:40px;line-height:1.2;letter-spacing:-.5px;margin-bottom:14px}
+header p{color:#bbb;font-size:18px}
+main{padding:20px 24px 72px}
+h2{font-size:24px;margin:44px 0 10px;line-height:1.3}
+p{margin-bottom:14px;font-size:16px;color:#333}
+ul{margin:0 0 14px 20px}li{margin-bottom:8px;color:#333}
+svg{width:100%;height:auto;display:block;margin:24px 0 8px}
+.tall{display:none}
+.nums{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:28px 0 8px}.nums div{border-top:2px solid #111;padding-top:10px;font-size:14px;color:#555;line-height:1.45}.nums b{display:block;font-size:28px;color:#111;line-height:1.2}
+.parts{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:18px 0 8px}.parts div{border:1px solid #e2e2e2;border-radius:10px;padding:16px 18px}.parts h3{font-size:16px;margin-bottom:4px}.parts p{font-size:15px;margin:0;line-height:1.6}
+.box{background:#f6f6f6;border-radius:10px;padding:18px 20px;margin:18px 0}
+.box p:last-child{margin-bottom:0}
+main a{color:#111}
+@media(max-width:600px){.nums{grid-template-columns:1fr 1fr}.parts{grid-template-columns:1fr}.wide{display:none}.tall{display:block}h1{font-size:30px}header{padding:36px 20px 40px}main{padding:8px 20px 56px}}
+</style>
+</head>
+<body>
+<nav><div class="w"><a href="index.html">&larr; MacAdam Stafford</a></div></nav>
+<header><div class="w">
+<h1>A team of AI agents that runs all day and knows when to ask me</h1>
+<p>I built it to run my referral business: leads, research, testing, publishing, and repairs. It uses Claude and local models on a Mac Studio, and I can reach it by text, by phone call, or from my own iPhone app.</p>
+</div></header>
+<main><div class="w">
+
+<div class="nums">
+<div><b>150+</b>scheduled jobs</div>
+<div><b>14</b>live data feeds on one dashboard</div>
+<div><b>149</b>test cases for choosing a model</div>
+<div><b>5 min</b>between health checks</div>
+</div>
+
+<h2>How it fits together</h2>
+<svg class="wide" viewBox="0 0 720 250" role="img" aria-label="Diagram: scheduled jobs and my messages go into one job queue, then to Claude or a local model. Results are checked, then low-risk work is done and bigger decisions go to my approval inbox." xmlns="http://www.w3.org/2000/svg" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="15">
+<defs><marker id="a" markerWidth="9" markerHeight="9" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8z" fill="#888"/></marker></defs>
+<g stroke="#888" stroke-width="2" fill="none" marker-end="url(#a)">
+<path d="M140 65H160V110H178"/><path d="M140 185H160V140H178"/><path d="M310 110H330V65H348"/><path d="M310 140H330V185H348"/><path d="M480 65H500V115H518"/><path d="M480 185H500V135H518"/></g>
+<g fill="#f3f3f3" stroke="#ccc"><rect x="10" y="40" width="130" height="50" rx="8"/><rect x="10" y="160" width="130" height="50" rx="8"/><rect x="350" y="40" width="130" height="50" rx="8"/><rect x="350" y="160" width="130" height="50" rx="8"/></g>
+<g fill="#111"><rect x="180" y="95" width="130" height="60" rx="8"/><rect x="520" y="75" width="190" height="100" rx="8"/></g>
+<g text-anchor="middle" fill="#222"><text x="75" y="70">Scheduled jobs</text><text x="75" y="190">My messages</text><text x="415" y="70">Claude</text><text x="415" y="190">Local model</text></g>
+<g text-anchor="middle" fill="#fff"><text x="245" y="130">Job queue</text><text x="615" y="108">Low risk: done</text><text x="615" y="132">Bigger: asks me</text><text x="615" y="156">Broken: repairs</text></g>
+</svg>
+<svg class="tall" viewBox="0 0 360 316" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="16"><defs><marker id="b" markerWidth="9" markerHeight="9" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8z" fill="#888"/></marker></defs><rect x="30" y="4" width="300" height="52" rx="8" fill="#f3f3f3" stroke="#ccc"/><text x="180" y="36" text-anchor="middle" fill="#222">Scheduled jobs + my messages</text><path d="M180 58V80" stroke="#888" stroke-width="2" marker-end="url(#b)"/><rect x="30" y="84" width="300" height="52" rx="8" fill="#111" stroke="#111"/><text x="180" y="116" text-anchor="middle" fill="#fff">Job queue</text><path d="M180 138V160" stroke="#888" stroke-width="2" marker-end="url(#b)"/><rect x="30" y="164" width="300" height="52" rx="8" fill="#f3f3f3" stroke="#ccc"/><text x="180" y="196" text-anchor="middle" fill="#222">Claude or a local model</text><path d="M180 218V240" stroke="#888" stroke-width="2" marker-end="url(#b)"/><rect x="30" y="244" width="300" height="52" rx="8" fill="#111" stroke="#111"/><text x="180" y="276" text-anchor="middle" fill="#fff">Do it, ask me, or repair</text></svg>
+<p>It's built on OpenClaw, an open-source agent framework, and uses Claude through the API. More than 150 scheduled jobs run across a cloud Linux server and the Mac Studio. I match each job to a model based on how hard it is, how private the data is, and what it costs.</p>
+
+<h2>What's inside</h2>
+<div class="parts">
+<div><h3>Lead handling</h3><p>Forms collect each request. The system checks the details, sends it to the right place, alerts me, and handles follow-up.</p></div>
+<div><h3>Research team</h3><p>Five roles on a local model: scout, analyst, strategist, critic, and editor. They build on earlier findings and drop repeats.</p></div>
+<div><h3>One job queue</h3><p>All work for the main local model waits in one line. Urgent jobs go first and background research gives way.</p></div>
+<div><h3>Shared memory</h3><p>Decisions, lessons, and project notes are written down and searchable, so work carries over from one session to the next.</p></div>
+<div><h3>Live site tests</h3><p>It tests page titles and layouts on real traffic. Safety limits can bring back the original without waiting for me.</p></div>
+<div><h3>Video pipeline</h3><p>It drafts short videos, waits for my approval, checks the facts again, and then posts them on a schedule.</p></div>
+<div><h3>Mission Control</h3><p>A Next.js dashboard shows the sites, agents, jobs, and anything that needs attention.</p></div>
+<div><h3>iPhone app</h3><p>A SwiftUI app with widgets where I review decisions. Approvals use Face ID, and it connects over a private network.</p></div>
+</div>
+
+<h2>What went wrong: 930 drafts a week, and I used none</h2>
+<p>The research worker looked productive. It wrote about 930 drafts a week. When we checked what I'd acted on over the previous 28 days, the answer was zero.</p>
+<p>The problem wasn't speed. Nothing was deciding which ideas deserved my time. I added a step where ideas are critiqued, compared head to head, and checked against the web. At most two a day reach me.</p>
+<div class="box"><p><strong>What I learned:</strong> measure what people use, not how much the AI produces.</p></div>
+
+<h2>How I tested it: the faster model made more things up</h2>
+<p>I wanted to move work to a faster local model. Before switching, I compared it with the one I was using on 149 saved cases: tool use, long documents, drafts, and questions that had no answer. Claude Opus scored the results without knowing which model wrote them.</p>
+<p>The new model was faster and did better on tool use and drafts. On research questions, it invented facts about twice as often. So I kept the slower model for fact work and moved only some of the other jobs, with an automatic switch back if quality drops.</p>
+<p>The limits: some groups had as few as 6 cases, and the scores came from another AI model, so I treat this as a guide and not proof.</p>
+
+<h2>How it repairs itself</h2>
+<p>A health check runs every five minutes. If a service stops, the system tries a known fix and checks that it worked. If it can't fix the problem, I get the exact steps to do it myself.</p>
+<p>The alarms had to be fixed too. One kept warning me about memory use that was normal for a Mac. Now, when an alarm is wrong, we fix the alarm.</p>
+
+<h2>Where I stay in control</h2>
+<ul>
+<li><strong>It can do alone:</strong> research, drafts, monitoring, restarting its own services, and routine posts and small updates I've approved in advance.</li>
+<li><strong>It has to ask:</strong> spending money, emailing someone in a new situation, and bigger changes to how things work.</li>
+</ul>
+
+<h2>How I protect private data</h2>
+<p>Sensitive work can stay on a local model on my own hardware. Drafts from the research team go through a filter for private information, and every request from the iPhone app is signed, so the server can tell it came from my phone.</p>
+
+<h2>What I'd bring to a customer</h2>
+<ul>
+<li><strong>Start with the problem.</strong> Some jobs need an AI model. Some only need a simple script.</li>
+<li><strong>Know what the model can see.</strong> If the answer isn't in its data, it needs a way to say so.</li>
+<li><strong>Test on real examples</strong> before switching, and keep a way to go back.</li>
+<li><strong>Agree on what needs a person's approval</strong> before anything goes live.</li>
+</ul>
+
+<h2>How I built it</h2>
+<p>I built this with AI, and Claude wrote much of the code. My part is deciding what's worth building, setting the rules, testing whether it works, and changing course when it doesn't.</p>
+<p>Questions? <a href="mailto:macstafford123@gmail.com">macstafford123@gmail.com</a></p>
+
+</div></main>
+</body>
+</html>
